@@ -212,6 +212,23 @@ VkResult enumerate_physical_device(struct vk_instance *_instance)
       supported_features->swapchainMaintenance1 = true;
       supported_features->imageCompressionControlSwapchain = false;
 
+      /* vili/force8bit: DXVK 3.x hard-requires storageBuffer8BitAccess. Without it
+       * DXVK logs "Skipping: Device does not support required feature
+       * 'storageBuffer8BitAccess'" -> "No adapters found", then dxgi dereferences
+       * the absent adapter and the game dies instantly.
+       *
+       * The capability is real: 8-bit storage is MANDATORY in Vulkan 1.4 and the
+       * Turnip builds in use report 1.4.354. It was simply never added here - this
+       * list predates DXVK 3.x (see the "dxvk 1.10.3" comment in
+       * WRAPPER_GetPhysicalDeviceFeatures2).
+       *
+       * base_supported_features is captured above, so wrapper_CreateDevice still
+       * masks these back out on a driver that genuinely lacks them. */
+      supported_features->storageBuffer8BitAccess = true;
+      supported_features->uniformAndStorageBuffer8BitAccess = true;
+      supported_features->storagePushConstant8 = true;
+      supported_features->shaderInt8 = true;
+
       result = wsi_device_init(&pdevice->wsi_device,
                                wrapper_physical_device_to_handle(pdevice),
                                wrapper_wsi_proc_addr, &_instance->alloc, -1,
